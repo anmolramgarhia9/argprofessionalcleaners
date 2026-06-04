@@ -1,0 +1,73 @@
+[
+  {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "phone": "0412345678",
+    "service": "End of Lease / Bond Clean",
+    "secret": "replace-with-a-long-random-string-shared-with-apps-script",
+    "ip": "::1",
+    "userAgent": "curl/8.15.0",
+    "ts": "2026-06-03T05:28:22.363Z"
+  },
+  {
+    "name": "anmol",
+    "email": "hi@gmail.com",
+    "phone": "99999999",
+    "service": "Builders & Post-Construction",
+    "bedrooms": "2",
+    "bathrooms": "1",
+    "suburb": "shri muktsar sahib",
+    "date": "",
+    "notes": "",
+    "source": "book-page",
+    "ts": "2026-06-03T05:44:38.623Z",
+    "secret": "replace-with-a-long-random-string-shared-with-apps-script",
+    "ip": "::ffff:127.0.0.1",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:149.0) Gecko/20100101 Firefox/149.0"
+  },
+  {
+    "name": "anmol deep",
+    "email": "hi@gmail.com",
+    "phone": "99999999",
+    "service": "End of Lease / Bond Clean",
+    "bedrooms": "2",
+    "bathrooms": "1",
+    "suburb": "shri muktsar sahib",
+    "date": "",
+    "notes": "",
+    "source": "book-page",
+    "ts": "2026-06-03T05:48:16.575Z",
+    "secret": "replace-with-a-long-random-string-shared-with-apps-script",
+    "ip": "::ffff:127.0.0.1",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:149.0) Gecko/20100101 Firefox/149.0"
+  },
+  {
+    "name": "hi",
+    "email": "hi@gmail.com",
+    "phone": "99999999",
+    "service": "End of Lease / Bond Clean",
+    "bedrooms": "2",
+    "bathrooms": "1",
+    "suburb": "shri muktsar sahib",
+    "date": "2026-06-24",
+    "notes": "",
+    "source": "book-page",
+    "ts": "2026-06-03T05:52:36.493Z",
+    "secret": "replace-with-a-long-random-string-shared-with-apps-script",
+    "ip": "::ffff:127.0.0.1",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:149.0) Gecko/20100101 Firefox/149.0"
+  },
+  {
+    "name": "Alice Smith",
+    "email": "alice@example.com",
+    "phone": "0411111111",
+    "service": "End of Lease / Bond Clean",
+    "suburb": "Carlton",
+    "bedrooms": "2",
+    "bathrooms": "1",
+    "secret": "replace-with-a-long-random-string-shared-with-apps-script",
+    "ip": "::1",
+    "userAgent": "curl/8.15.0",
+    "ts": "2026-06-03T05:53:19.081Z"
+  }
+]

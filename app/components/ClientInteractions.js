@@ -258,65 +258,6 @@ export default function ClientInteractions() {
     }
     window.addEventListener("keydown", onKeydown);
 
-    /* ─ 9. Pricing Calculator ─ */
-    const bedSlider = document.getElementById("bedSlider");
-    const bathSlider = document.getElementById("bathSlider");
-    const bedVal = document.getElementById("bedVal");
-    const bathVal = document.getElementById("bathVal");
-    const calcPrice = document.getElementById("calcPrice");
-    const calcUnit = document.getElementById("calcUnit");
-    const calcLabel = document.getElementById("calcLabel");
-    const tabFlat = document.getElementById("tabFlat");
-    const tabHourly = document.getElementById("tabHourly");
-    let mode = "flat";
-    let priceRaf = null;
-
-    function animatePrice(target) {
-      if (!calcPrice) return;
-      const from = parseInt(calcPrice.textContent) || 0;
-      const dur = 400;
-      const start = performance.now();
-      if (priceRaf) cancelAnimationFrame(priceRaf);
-      function tick(now) {
-        const p = Math.min((now - start) / dur, 1);
-        const ease = 1 - Math.pow(1 - p, 3);
-        calcPrice.textContent = Math.round(from + (target - from) * ease);
-        if (p < 1) priceRaf = requestAnimationFrame(tick);
-      }
-      priceRaf = requestAnimationFrame(tick);
-    }
-
-    function updateCalc() {
-      if (!bedSlider || !bathSlider) return;
-      const beds = parseInt(bedSlider.value);
-      const baths = parseInt(bathSlider.value);
-      if (bedVal) bedVal.textContent = beds + (beds === 5 ? "+ Beds" : " Bed" + (beds > 1 ? "s" : ""));
-      if (bathVal) bathVal.textContent = baths + (baths === 4 ? "+ Baths" : " Bath" + (baths > 1 ? "s" : ""));
-      if (mode === "flat") {
-        const price = 200 + beds * 60 + baths * 40;
-        animatePrice(price);
-        if (calcUnit) calcUnit.textContent = "flat rate";
-        if (calcLabel) calcLabel.textContent = "Bond Back Cleaning Estimate";
-      } else {
-        const hrs = 3 + beds * 1 + baths * 0.8;
-        const price = Math.round(hrs * 55);
-        animatePrice(price);
-        if (calcUnit) calcUnit.textContent = `~${hrs.toFixed(1)} hrs @ $55/hr`;
-        if (calcLabel) calcLabel.textContent = "General / Deep Hourly Estimate";
-      }
-    }
-
-    const bedHandler = () => updateCalc();
-    const bathHandler = () => updateCalc();
-    if (bedSlider) bedSlider.addEventListener("input", bedHandler);
-    if (bathSlider) bathSlider.addEventListener("input", bathHandler);
-
-    const flatHandler = () => { mode = "flat"; tabFlat.classList.add("active"); tabHourly?.classList.remove("active"); updateCalc(); };
-    const hourlyHandler = () => { mode = "hourly"; tabHourly.classList.add("active"); tabFlat?.classList.remove("active"); updateCalc(); };
-    if (tabFlat) tabFlat.addEventListener("click", flatHandler);
-    if (tabHourly) tabHourly.addEventListener("click", hourlyHandler);
-    updateCalc();
-
     /* ─ 10. Testimonials Carousel ─ */
     const tTrack = document.getElementById("testimonialsTrack");
     const tCards = tTrack?.querySelectorAll(".testimonial-card");
