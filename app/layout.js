@@ -1,7 +1,9 @@
 import { DM_Sans, DM_Serif_Display } from "next/font/google";
 import "./globals.css";
-import { SITE, BUSINESS_JSONLD } from "./lib/seo";
+import { SITE, BUSINESS_JSONLD, SITE_JSONLD } from "./lib/seo";
 import WhatsAppFloating from "./components/WhatsAppFloating";
+import { SiteSettingsProvider } from "./lib/useSiteSettings";
+import { getHomeContent, getContact } from "./lib/content";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -26,21 +28,21 @@ export const viewport = {
 export const metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name} — Melbourne's #1 Bond Cleaners | 100% Bond Back Guarantee`,
-    template: `%s | ${SITE.name} Melbourne`,
+    default: `${SITE.name} — Brisbane & Logan Bond Cleaners | 100% Bond Back Guarantee`,
+    template: `%s | ${SITE.name} Brisbane`,
   },
   description:
-    "Melbourne's most trusted end of lease, bond, builders & commercial cleaners. 100% Bond Back Guarantee, $10M insured, 5-star rated. Servicing all Melbourne suburbs. Free instant quote.",
+    "End of lease, bond, builders & commercial cleaners across Brisbane & Logan. 100% Bond Back Guarantee with a 72-hour free re-clean. REA-checklist compliant, fixed-price quotes. Free instant quote.",
   keywords: [
-    "bond cleaning Melbourne",
-    "end of lease cleaning Melbourne",
-    "vacate cleaning Melbourne",
-    "builders cleaning Melbourne",
-    "commercial cleaning Melbourne",
-    "deep cleaning Melbourne",
-    "move out cleaners Melbourne",
-    "oven cleaning Melbourne",
-    "bond back guarantee Melbourne",
+    "bond cleaning Brisbane",
+    "end of lease cleaning Brisbane",
+    "vacate cleaning Brisbane",
+    "builders cleaning Brisbane",
+    "commercial cleaning Brisbane",
+    "deep cleaning Brisbane",
+    "move out cleaners Brisbane",
+    "oven cleaning Brisbane",
+    "bond back guarantee Brisbane",
   ],
   alternates: { canonical: "/" },
   openGraph: {
@@ -48,15 +50,15 @@ export const metadata = {
     locale: "en_AU",
     url: SITE.url,
     siteName: SITE.name,
-    title: `${SITE.name} — Melbourne's Bond Back Cleaning Experts`,
+    title: `${SITE.name} — Brisbane's Bond Back Cleaning Experts`,
     description:
-      "100% Bond Back Guarantee. Real phone-shot results. Servicing Melbourne CBD, Inner & Outer Suburbs. Book in 60 seconds.",
-    images: [{ url: "/images/arg-logo.png", width: 1200, height: 630, alt: SITE.name }],
+      "100% Bond Back Guarantee. Real phone-shot results. Servicing Brisbane CBD, Inner & Outer Suburbs. Book in 60 seconds.",
+    images: [{ url: "/images/arg-logo.png", width: 512, height: 512, alt: SITE.name }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE.name} — Melbourne Bond Cleaners`,
-    description: "100% Bond Back Guarantee. $10M Insured. 5-Star Rated.",
+    title: `${SITE.name} — Brisbane Bond Cleaners`,
+    description: "100% Bond Back Guarantee. 72-hour free re-clean. REA-checklist compliant. Brisbane & Logan.",
     images: ["/images/arg-logo.png"],
   },
   robots: {
@@ -67,7 +69,14 @@ export const metadata = {
   icons: { icon: "/favicon.ico" },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  // Fetch site settings server-side so Header/StickyCTA/WhatsApp render the real
+  // phone + logo in the initial HTML (no client fetch, no default-content flash).
+  const [home, contact] = await Promise.all([getHomeContent(), getContact()]);
+  const siteSettings = {
+    logoSrc: home?.logoSrc || "/images/arg-logo.png",
+    contact,
+  };
   return (
     <html lang="en-AU" className={`${dmSans.variable} ${dmSerifDisplay.variable}`}>
       <head>
@@ -76,6 +85,10 @@ export default function RootLayout({ children }) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(BUSINESS_JSONLD) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSONLD) }}
         />
         {process.env.NEXT_PUBLIC_GTAG_ID ? (
           <>
@@ -89,8 +102,10 @@ export default function RootLayout({ children }) {
         ) : null}
       </head>
       <body>
-        {children}
-        <WhatsAppFloating />
+        <SiteSettingsProvider value={siteSettings}>
+          {children}
+          <WhatsAppFloating />
+        </SiteSettingsProvider>
       </body>
     </html>
   );

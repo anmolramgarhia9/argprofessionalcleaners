@@ -1,12 +1,14 @@
 import Link from "next/link";
+import Image from "next/image";
 import LeadForm from "./LeadForm";
 import { SITE, breadcrumbsLd, faqLd, serviceLd } from "../lib/seo";
+import { getContact } from "../lib/content";
 
 // Reusable layout for every service landing page. Each service supplies
 // its own copy, checklist, FAQs, hero image. Designed to score well on
 // Google Ads Quality Score: H1 matches keyword, fast above-the-fold,
 // single primary CTA, trust signals, local proof, FAQ schema.
-export default function ServiceLanding({
+export default async function ServiceLanding({
   slug,
   title,
   h1,
@@ -20,6 +22,7 @@ export default function ServiceLanding({
   whyChoose,
   faqs,
 }) {
+  const contact = await getContact();
   return (
     <>
       <script
@@ -60,26 +63,26 @@ export default function ServiceLanding({
             </nav>
             <div className="hero-eyebrow">
               <span className="dot-live"></span>
-              <span>Melbourne · Same-Week Availability</span>
+              <span>Brisbane · Same-Week Availability</span>
             </div>
             <h1 className="hero-title">{h1}</h1>
             <p className="hero-body">{intro}</p>
             <div className="hero-actions">
               <Link href="/book" className="btn-primary">Get Free Quote</Link>
-              <a href={`tel:${SITE.phoneTel}`} className="btn-ghost">Call {SITE.phone}</a>
+              <a href={`tel:${contact.phoneTel}`} className="btn-ghost">Call {contact.phone}</a>
             </div>
             <div className="hero-trust">
               <div className="trust-pill">From ${fromPrice}</div>
               <div className="trust-pill">100% Bond Back</div>
-              <div className="trust-pill">$10M Insured</div>
+              <div className="trust-pill">REA Compliant</div>
             </div>
           </div>
           <div className="hero-right">
             <div className="hero-card hero-card-main">
-              <img src={heroImg} alt={heroAlt} />
+              <Image src={heroImg} alt={heroAlt} fill priority sizes="(max-width: 900px) 80vw, 600px" style={{ objectFit: "cover" }} />
               <div className="hero-card-badge">
-                <span className="badge-stars">★★★★★</span>
-                <span>5.0 Melbourne reviews</span>
+                <span className="badge-stars">✓ REA Checklist</span>
+                <span>Bond Back Guarantee</span>
               </div>
             </div>
           </div>

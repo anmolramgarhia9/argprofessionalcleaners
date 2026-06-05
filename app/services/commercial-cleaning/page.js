@@ -3,15 +3,19 @@ import Footer from "../../components/Footer";
 import StickyCTA from "../../components/StickyCTA";
 import ClientInteractions from "../../components/ClientInteractions";
 import ServiceLanding from "../../components/ServiceLanding";
+import { getServices } from "../../lib/content";
+
+// ISR: pre-render to static HTML, refresh CMS content every 10 min (SEO + Core Web Vitals).
+export const revalidate = 600;
 
 export const metadata = {
-  title: "Commercial & Office Cleaning Melbourne — Recurring or One-Off | ARG",
+  title: "Commercial & Office Cleaning Brisbane — Recurring or One-Off | ARG",
   description:
-    "Reliable commercial cleaning for Melbourne offices, retail, gyms, clinics and cafés. Weekly, fortnightly or one-off. $10M insured, uniformed crew. Free quote.",
+    "Reliable commercial cleaning for Brisbane & Logan offices, retail, gyms, clinics and cafés. Weekly, fortnightly or one-off. Uniformed crew, fixed-price quotes. Free quote.",
   alternates: { canonical: "/services/commercial-cleaning" },
   openGraph: {
-    title: "Commercial & Office Cleaning Melbourne — Recurring or One-Off | ARG",
-    description: "Reliable commercial cleaning for Melbourne offices, retail, gyms, clinics and cafés. Weekly, fortnightly or one-off. $10M insured, uniformed crew. Free quote.",
+    title: "Commercial & Office Cleaning Brisbane — Recurring or One-Off | ARG",
+    description: "Reliable commercial cleaning for Brisbane & Logan offices, retail, gyms, clinics and cafés. Weekly, fortnightly or one-off. Uniformed crew, fixed-price quotes. Free quote.",
     url: "/services/commercial-cleaning",
     type: "website",
   },
@@ -49,28 +53,29 @@ const INCLUSIONS = [
   "Single uniformed keyholder for after-hours access",
 ];
 
-export default function Page() {
+export default async function Page() {
+  const svc = (await getServices()).find((s) => s.slug === "/services/commercial-cleaning") || {};
   return (
     <>
       <Header />
       <ServiceLanding
         slug="/services/commercial-cleaning"
         title="Commercial & Office Cleaning"
-        h1={<>Melbourne <em className="hero-italic">commercial</em> cleaning, on schedule.</>}
-        intro="Office, retail, gym, clinic and café cleaning across Melbourne. Weekly, fortnightly, monthly or one-off. Police-checked, uniformed crew. WorkSafe-compliant operations."
-        heroImg="/images/20251127_162125.jpg.jpeg"
-        heroAlt="Polished stainless steel kitchen sink in a Melbourne office"
+        h1={<>Brisbane <em className="hero-italic">commercial</em> cleaning, on schedule.</>}
+        intro="Office, retail, gym, clinic and café cleaning across Brisbane and Logan. Weekly, fortnightly, monthly or one-off. Fully equipped, uniformed crew with consistent scopes and transparent pricing."
+        heroImg={svc.heroImg || "/images/20251127_162125.jpg.jpeg"}
+        heroAlt={svc.heroImgAlt || "Polished stainless steel kitchen sink in a Brisbane office"}
         fromPrice="55/hr"
         defaultService="Commercial & Office Clean"
         source="commercial-landing"
         inclusions={INCLUSIONS}
         whyChoose={{
-          heading: "Why Melbourne businesses choose ARG",
+          heading: "Why Brisbane businesses choose ARG",
           body: "We treat your premises like a reputation, not a checklist. Consistent crews, transparent scopes, instant communication when something needs attention.",
           points: [
             { title: "Consistent crew", body: "Same faces every visit. They learn your space; standards stay high." },
             { title: "Instant comms", body: "WhatsApp / SMS / email — your operations manager always has a direct line." },
-            { title: "$10M insured", body: "Public liability + WorkSafe Victoria coverage included." },
+            { title: "Fixed-price scopes", body: "Transparent monthly invoicing — agreed scope, no surprise charges." },
             { title: "Flexible cadence", body: "Scale up before audits, scale down in quiet periods." },
           ],
         }}

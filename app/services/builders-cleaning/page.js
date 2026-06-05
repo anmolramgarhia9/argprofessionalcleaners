@@ -3,15 +3,19 @@ import Footer from "../../components/Footer";
 import StickyCTA from "../../components/StickyCTA";
 import ClientInteractions from "../../components/ClientInteractions";
 import ServiceLanding from "../../components/ServiceLanding";
+import { getServices } from "../../lib/content";
+
+// ISR: pre-render to static HTML, refresh CMS content every 10 min (SEO + Core Web Vitals).
+export const revalidate = 600;
 
 export const metadata = {
-  title: "Builders & Post-Construction Cleaning Melbourne — ARG Cleaners",
+  title: "Builders & Post-Construction Cleaning Brisbane — ARG Cleaners",
   description:
-    "Post-construction cleaning across Melbourne. Plaster, paint over-spray, dust, debris removed. Handover-ready homes & commercial fitouts. $10M insured. Free quote.",
+    "Post-construction cleaning across Brisbane & Logan. Plaster, paint over-spray, dust, debris removed. Handover-ready homes & commercial fitouts. Fixed-price quotes. Free quote.",
   alternates: { canonical: "/services/builders-cleaning" },
   openGraph: {
-    title: "Builders & Post-Construction Cleaning Melbourne — ARG Cleaners",
-    description: "Post-construction cleaning across Melbourne. Plaster, paint over-spray, dust, debris removed. Handover-ready homes & commercial fitouts. $10M insured. Free quote.",
+    title: "Builders & Post-Construction Cleaning Brisbane — ARG Cleaners",
+    description: "Post-construction cleaning across Brisbane & Logan. Plaster, paint over-spray, dust, debris removed. Handover-ready homes & commercial fitouts. Fixed-price quotes. Free quote.",
     url: "/services/builders-cleaning",
     type: "website",
   },
@@ -27,8 +31,8 @@ const FAQS = [
     a: "Yes. We do rough cleans (post-frame), detail cleans (post-fitout) and final handover cleans. Quote per stage or one combined rate.",
   },
   {
-    q: "Are you insured for new builds and renovations?",
-    a: "Yes. $10M Public Liability and WorkSafe-compliant. Our crew is briefed on site rules before arrival.",
+    q: "Do you follow site rules on active build sites?",
+    a: "Yes. Our crew arrives PPE-equipped and site-induction ready, and is briefed on site rules before arrival so we work safely around trades and handover deadlines.",
   },
   {
     q: "How quickly can you mobilise?",
@@ -49,27 +53,28 @@ const INCLUSIONS = [
   "Final handover walk-through with site supervisor",
 ];
 
-export default function Page() {
+export default async function Page() {
+  const svc = (await getServices()).find((s) => s.slug === "/services/builders-cleaning") || {};
   return (
     <>
       <Header />
       <ServiceLanding
         slug="/services/builders-cleaning"
         title="Builders & Post-Construction Cleaning"
-        h1={<>Melbourne <em className="hero-italic">builders clean</em> specialists.</>}
-        intro="From single-room renos to full new-build handovers across Melbourne — plaster, paint, dust and debris removed. Property delivered photo-ready for the client walk-through."
-        heroImg="/images/IMG-20251127-WA0034.jpeg"
-        heroAlt="Window frames cleaned during post-construction handover in Melbourne"
+        h1={<>Brisbane <em className="hero-italic">builders clean</em> specialists.</>}
+        intro="From single-room renos to full new-build handovers across Brisbane — plaster, paint, dust and debris removed. Property delivered photo-ready for the client walk-through."
+        heroImg={svc.heroImg || "/images/IMG-20251127-WA0034.jpeg"}
+        heroAlt={svc.heroImgAlt || "Window frames cleaned during post-construction handover in Brisbane"}
         fromPrice="0 (custom)"
         defaultService="Builders & Post-Construction"
         source="builders-landing"
         inclusions={INCLUSIONS}
         whyChoose={{
-          heading: "Why Melbourne builders use ARG",
+          heading: "Why Brisbane builders use ARG",
           body: "We've handed over apartments, townhouses, café fitouts and entire commercial floors. Our crew knows the difference between a rough clean, a detail clean and a final clean — and quotes them properly.",
           points: [
             { title: "Stage-aware", body: "We quote rough, detail and final separately so you only pay for what's needed." },
-            { title: "On-site safe", body: "PPE-equipped, site-induction ready, WorkSafe compliant." },
+            { title: "On-site safe", body: "PPE-equipped and site-induction ready, briefed on site rules before arrival." },
             { title: "Fast mobilisation", body: "24–72 hours for most jobs. Tight deadlines welcome." },
             { title: "Client-ready", body: "We aim for the photo-ready finish your handover demands." },
           ],

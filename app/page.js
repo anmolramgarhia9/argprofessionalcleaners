@@ -1,42 +1,60 @@
 import Link from "next/link";
+import Image from "next/image";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import StickyCTA from "./components/StickyCTA";
 import ClientInteractions from "./components/ClientInteractions";
-import { SITE, breadcrumbsLd } from "./lib/seo";
-import { PHOTOS } from "./lib/photos";
+import { SITE, breadcrumbsLd, faqLd } from "./lib/seo";
+import { getHomeContent, getGallery, getContact } from "./lib/content";
 
-/* Split photos into two rows for the scrolling marquee */
-const ROW_1 = PHOTOS.slice(0, 12);
-const ROW_2 = PHOTOS.slice(12);
+// ISR: pre-render to static HTML, refresh CMS content every 10 min (SEO + Core Web Vitals).
+export const revalidate = 600;
 
 export const metadata = {
-  title: "Melbourne Bond Cleaners | 100% Bond Back Guarantee — ARG",
+  title: "Brisbane Bond Cleaners | 100% Bond Back Guarantee — ARG",
   description:
-    "Melbourne's #1 bond, end of lease, builders & commercial cleaners. 100% Bond Back Guarantee, $10M insured, 5-star rated, same-week availability. Free instant quote.",
+    "Bond, end of lease, builders & commercial cleaners across Brisbane & Logan. 100% Bond Back Guarantee with a 72-hour free re-clean, REA-checklist compliant, same-week availability. Free instant quote.",
   alternates: { canonical: "/" },
 };
 
 const HOME_FAQS = [
   {
-    q: "How much does end of lease cleaning cost in Melbourne?",
-    a: "Melbourne bond cleans typically start from $260 for a 1-bedroom unit and scale by bedrooms, bathrooms, and condition. Get a fixed-price quote in 60 seconds using our calculator.",
+    q: "How much does end of lease cleaning cost in Brisbane?",
+    a: "Brisbane bond cleans typically start from $300 for a 1-bedroom unit and scale by bedrooms, bathrooms, and condition. Get a fixed-price quote in 60 seconds using our calculator.",
   },
   {
     q: "Do you guarantee my bond back?",
     a: "Yes. Every bond clean is backed by our 100% Bond Back Guarantee. If your real estate agent flags anything within 72 hours, we re-attend free of charge.",
   },
   {
-    q: "Which Melbourne suburbs do you service?",
-    a: "All of Greater Melbourne — CBD, Inner North, Inner East, Inner West, South-Eastern Suburbs, North & South of the Yarra, Mornington Peninsula, and the West.",
+    q: "Which Brisbane suburbs do you service?",
+    a: "All of Greater Brisbane — CBD, Northside, Southside, East Brisbane, and Western Suburbs.",
   },
   {
-    q: "Are you insured?",
-    a: "Yes. ARG Professional Cleaners carries $10M Public Liability and is WorkSafe-compliant. All crew are police-checked, uniformed and trained on REA agency checklists.",
+    q: "How fast can I get a quote and booking?",
+    a: "Our 60-second online form gives an instant fixed-price quote, and we confirm bookings within 2 hours during business hours — with same-week availability across Brisbane and Logan.",
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const home = await getHomeContent();
+  const contact = await getContact();
+  // Sanitiser: strip any unverifiable trust claims (ratings, insurance, police,
+  // WorkSafe) that may persist in older CMS-seeded data, mapping each to an
+  // honest fallback so the hero never shows a fabricated badge.
+  const HONEST_PILLS = ["72-Hr Re-Clean Shield", "Bond Back Guarantee", "REA Checklist Compliant"];
+  const BANNED_PILL = /5\.?0|rated|rating|review|10m|insured|police|worksafe/i;
+  const trustPills = (home.trustPills?.length ? home.trustPills : HONEST_PILLS).map(
+    (pill, i) => (BANNED_PILL.test(pill) ? HONEST_PILLS[i % HONEST_PILLS.length] : pill)
+  );
+  const heroImg1 = home.heroImg1 || "/images/20251126_132735.jpg.jpeg";
+  const heroImg2 = home.heroImg2 || "/images/20251126_140226.jpg.jpeg";
+
+  // Same editable gallery as /gallery, split into two marquee rows.
+  const PHOTOS = await getGallery();
+  const half = Math.ceil(PHOTOS.length / 2);
+  const ROW_1 = PHOTOS.slice(0, half);
+  const ROW_2 = PHOTOS.slice(half);
   return (
     <>
       <script
@@ -44,6 +62,10 @@ export default function Home() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(breadcrumbsLd([{ name: "Home", path: "/" }])),
         }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd(HOME_FAQS)) }}
       />
       <Header />
 
@@ -59,35 +81,36 @@ export default function Home() {
           <div className="hero-left">
             <div className="hero-eyebrow">
               <span className="dot-live"></span>
-              <span>Same-Week Bookings · Melbourne-Wide</span>
+              <span>{home.heroEyebrow}</span>
             </div>
 
             <h1 className="hero-title">
-              Melbourne's<br />
-              <em className="hero-italic">100% Bond Back</em><br />
-              Cleaners.
+              {home.heroTitleTop}<br />
+              <em className="hero-italic">{home.heroTitleEm}</em><br />
+              {home.heroTitleBottom}
             </h1>
 
             <p className="hero-body">
-              ARG Professional Cleaners deliver inspection-ready bond, builders, deep & commercial cleaning across Melbourne. If your agent flags anything, we re-attend free within 72 hours.
+              {home.heroBody}
             </p>
 
             <div className="hero-prices">
               <div className="hero-price-tag">
-                <span className="price-num"><sup>$</sup>260</span>
+                <span className="price-num"><sup>$</sup>{home.bondPrice}</span>
                 <span className="price-desc">Bond Clean Starting</span>
               </div>
               <div className="hero-price-divider"></div>
               <div className="hero-price-tag">
-                <span className="price-num"><sup>$</sup>55<small>/hr</small></span>
+                <span className="price-num"><sup>$</sup>{home.hourlyPrice}<small>/hr</small></span>
                 <span className="price-desc">Hourly &amp; Commercial</span>
               </div>
             </div>
 
             <div className="hero-actions">
               <Link href="/book" className="btn-primary">Get Free Quote</Link>
-              <a href={`tel:${SITE.phoneTel}`} className="btn-ghost">
-                Call {SITE.phone}
+              <a href={`tel:${contact.phoneTel}`} className="btn-ghost">
+                <span className="desktop-phone-text">Call {contact.phone}</span>
+                <span className="mobile-phone-text">Call Us</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.11 9a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3 .11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 7.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
@@ -95,43 +118,32 @@ export default function Home() {
             </div>
 
             <div className="hero-trust">
-              <div className="trust-pill">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                72-Hr Re-Clean Shield
-              </div>
-              <div className="trust-pill">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-                $10M Insured
-              </div>
-              <div className="trust-pill">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-                5.0 Rated
-              </div>
+              {trustPills.map((pill, i) => (
+                <div className="trust-pill" key={i}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  {pill}
+                </div>
+              ))}
             </div>
           </div>
 
           <div className="hero-right">
             <div className="hero-card hero-card-main">
-              <img src="/images/20251126_132735.jpg.jpeg" alt="Pristine timber flooring after bond clean in Melbourne apartment" />
+              <Image src={heroImg1} alt={home.heroImg1Alt} fill priority sizes="(max-width: 900px) 80vw, 600px" style={{ objectFit: "cover" }} />
               <div className="hero-card-badge">
-                <span className="badge-stars">★★★★★</span>
-                <span>100% bonds returned</span>
+                <span className="badge-stars">✓ REA Checklist</span>
+                <span>Bond Back Guarantee</span>
               </div>
             </div>
             <div className="hero-card hero-card-secondary">
-              <img src="/images/20251126_140226.jpg.jpeg" alt="Spotless glass shower screen after end of lease cleaning" />
+              <Image src={heroImg2} alt={home.heroImg2Alt} fill sizes="(max-width: 900px) 50vw, 300px" style={{ objectFit: "cover" }} />
               <div className="hero-card-label">Spotless Glass Detail</div>
             </div>
             <div className="hero-stat-box">
-              <div className="stat-num" data-target="1200">0</div>
-              <div className="stat-label">Jobs Completed</div>
+              <div className="stat-num" data-target="100" data-suffix="%">0</div>
+              <div className="stat-label">Bond Back Guarantee</div>
             </div>
           </div>
         </div>
@@ -143,13 +155,13 @@ export default function Home() {
           <div className="ticker-content" id="tickerContent">
             <span>Bond Back Guarantee</span>
             <span className="ticker-dot">✦</span>
-            <span>Melbourne CBD &amp; Suburbs</span>
+            <span>Brisbane CBD &amp; Suburbs</span>
             <span className="ticker-dot">✦</span>
             <span>Same-Week Availability</span>
             <span className="ticker-dot">✦</span>
             <span>72-Hour Re-Clean Free</span>
             <span className="ticker-dot">✦</span>
-            <span>$10M Public Liability</span>
+            <span>Fixed-Price Quotes</span>
             <span className="ticker-dot">✦</span>
             <span>Real Phone-Shot Results</span>
             <span className="ticker-dot">✦</span>
@@ -159,9 +171,9 @@ export default function Home() {
             <span className="ticker-dot">✦</span>
             <span>REA Checklist Compliant</span>
             <span className="ticker-dot">✦</span>
-            <span>Police-Checked Crew</span>
+            <span>Fully Equipped Crew</span>
             <span className="ticker-dot">✦</span>
-            <span>WorkSafe Compliant</span>
+            <span>Logan &amp; Brisbane Wide</span>
             <span className="ticker-dot">✦</span>
           </div>
         </div>
@@ -171,18 +183,13 @@ export default function Home() {
       <section className="stats-section" aria-label="Trust statistics">
         <div className="stats-inner">
           <div className="stat-item">
-            <div className="stat-big" data-target="1200" data-suffix="+">0</div>
-            <p>Jobs across Melbourne</p>
+            <div className="stat-big" data-target="60" data-suffix="s">0</div>
+            <p>Free online quote</p>
           </div>
           <div className="stat-divider"></div>
           <div className="stat-item">
             <div className="stat-big" data-target="100" data-suffix="%">0</div>
-            <p>Bond return rate</p>
-          </div>
-          <div className="stat-divider"></div>
-          <div className="stat-item">
-            <div className="stat-big" data-target="5.0" data-suffix="★" data-decimal="true">0.0</div>
-            <p>Average star rating</p>
+            <p>Bond Back Guarantee</p>
           </div>
           <div className="stat-divider"></div>
           <div className="stat-item">
@@ -198,22 +205,22 @@ export default function Home() {
           <div className="services-header-inner">
             <div className="services-header-left">
               <div className="section-label">Our Programs</div>
-              <h2 className="section-heading">Cleaning programs<br /><em>built for Melbourne.</em></h2>
+              <h2 className="section-heading">Cleaning programs<br /><em>built for Brisbane.</em></h2>
             </div>
             <div className="services-header-right">
-              <p className="services-header-desc">Every service is precision-designed to meet Victorian real estate inspection standards — backed by our guarantee that protects your deposit.</p>
+              <p className="services-header-desc">Every service is precision-designed to meet Queensland real estate inspection standards — backed by our guarantee that protects your deposit.</p>
               <div className="services-trust-row">
                 <div className="services-trust-item">
                   <span className="strust-num">100%</span>
                   <span className="strust-lbl">Bond back guarantee</span>
                 </div>
                 <div className="services-trust-item">
-                  <span className="strust-num">1200+</span>
-                  <span className="strust-lbl">Properties cleaned</span>
+                  <span className="strust-num">REA</span>
+                  <span className="strust-lbl">Checklist compliant</span>
                 </div>
                 <div className="services-trust-item">
-                  <span className="strust-num">5.0★</span>
-                  <span className="strust-lbl">Average rating</span>
+                  <span className="strust-num">72hr</span>
+                  <span className="strust-lbl">Re-clean shield</span>
                 </div>
               </div>
             </div>
@@ -223,20 +230,20 @@ export default function Home() {
         <div className="services-stack">
           <article className="svc-hero-card">
             <div className="svc-hero-img">
-              <img src="/images/20251126_140226.jpg.jpeg" alt="End of lease bond cleaning bathroom result, Melbourne" />
+              <Image src="/images/20251126_140226.jpg.jpeg" alt="End of lease bond cleaning bathroom result, Brisbane" fill sizes="(max-width: 768px) 100vw, 600px" style={{ objectFit: "cover" }} />
               <div className="svc-hero-img-overlay"></div>
             </div>
             <div className="svc-hero-body">
-              <div className="service-tag">Most popular in Melbourne</div>
+              <div className="service-tag">Most popular in Brisbane</div>
               <h3>End of Lease<br />Bond Clean</h3>
-              <p>Our flagship program — engineered strictly for Victorian agency handovers. Every baseboard, window track, ceiling fan, range hood and appliance covered to checklist standard.</p>
+              <p>Our flagship program — engineered strictly for Queensland agency handovers. Every baseboard, window track, ceiling fan, range hood and appliance covered to checklist standard.</p>
               <ul className="svc-hero-checklist">
                 <li>Full REA checklist compliance</li>
                 <li>72-hour free re-attend guarantee</li>
                 <li>Appliances, carpets &amp; windows included</li>
               </ul>
               <div className="service-footer">
-                <span className="service-price">From $260</span>
+                <span className="service-price">From $300</span>
                 <Link href="/services/end-of-lease-bond-cleaning" className="service-link">
                   Learn more
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -274,7 +281,7 @@ export default function Home() {
               </div>
               <div className="svc-sm-tag">Hourly Rate</div>
               <h3>Commercial &amp; Office Clean</h3>
-              <p>Reliable recurring or one-off hourly programs for Melbourne offices, gyms, retail and workspaces.</p>
+              <p>Reliable recurring or one-off hourly programs for Brisbane offices, gyms, retail and workspaces.</p>
               <div className="service-footer">
                 <span className="service-price">From $55/hr</span>
                 <Link href="/services/commercial-cleaning" className="service-link">Learn more
@@ -309,14 +316,14 @@ export default function Home() {
         <div className="why-inner">
           <div className="why-left">
             <div className="section-label">The ARG Difference</div>
-            <h2 className="section-heading">Why Melbourne clients<br />choose us.</h2>
+            <h2 className="section-heading">Why Brisbane clients<br />choose us.</h2>
 
             <div className="why-blocks">
               <div className="why-block" data-panel="0">
                 <div className="why-block-num">01</div>
                 <div className="why-block-content">
                   <h3>72-Hour Bond Back Protection</h3>
-                  <p>If your Melbourne agent finds any oversight during inspection, we re-attend within 24 hours at absolutely no cost. We liaise directly with your real estate agent.</p>
+                  <p>If your Brisbane agent finds any oversight during inspection, we re-attend within 24 hours at absolutely no cost. We liaise directly with your real estate agent.</p>
                   <ul className="why-list">
                     <li>Agent direct liaison included</li>
                     <li>24-hour express re-dispatch</li>
@@ -341,12 +348,12 @@ export default function Home() {
               <div className="why-block" data-panel="2">
                 <div className="why-block-num">03</div>
                 <div className="why-block-content">
-                  <h3>Fully Insured Trusted Team</h3>
-                  <p>Every crew member has police clearances, rigorous quality training, and is covered under our $10M public liability policy. Uniformed and identifiable on site.</p>
+                  <h3>Fully Equipped Local Team</h3>
+                  <p>Our crew arrives fully equipped with commercial-grade vacuums, degreasers and sanitisers — uniformed, identifiable on site, and trained on the Queensland REA agency checklists agents inspect against.</p>
                   <ul className="why-list">
-                    <li>Police background clearances</li>
-                    <li>$10M liability protection</li>
-                    <li>WorkSafe Victoria compliant</li>
+                    <li>Trained on REA exit checklists</li>
+                    <li>Fully equipped — we bring everything</li>
+                    <li>Uniformed, identifiable crew</li>
                   </ul>
                 </div>
               </div>
@@ -357,23 +364,23 @@ export default function Home() {
             <div className="why-sticky">
               <div className="why-image-stack">
                 <div className="why-panel active" id="wp0">
-                  <img src="/images/20251126_140226.jpg.jpeg" alt="Spotless shower glass — bond clean Melbourne" />
-                  <div className="why-panel-label">Spotless Glass Seal</div>
+                  <Image src={home.whyImg1} alt={home.whyLabel1} fill sizes="(max-width: 900px) 90vw, 600px" style={{ objectFit: "cover" }} />
+                  <div className="why-panel-label">{home.whyLabel1}</div>
                 </div>
                 <div className="why-panel" id="wp1">
-                  <img src="/images/20251127_162125.jpg.jpeg" alt="Polished sink finish" />
-                  <div className="why-panel-label">Decalcified Sinks</div>
+                  <Image src={home.whyImg2} alt={home.whyLabel2} fill sizes="(max-width: 900px) 90vw, 600px" style={{ objectFit: "cover" }} />
+                  <div className="why-panel-label">{home.whyLabel2}</div>
                 </div>
                 <div className="why-panel" id="wp2">
-                  <img src="/images/IMG-20251127-WA0034.jpeg" alt="Window tracks cleaned to inspection standard" />
-                  <div className="why-panel-label">Wiped Window Tracks</div>
+                  <Image src={home.whyImg3} alt={home.whyLabel3} fill sizes="(max-width: 900px) 90vw, 600px" style={{ objectFit: "cover" }} />
+                  <div className="why-panel-label">{home.whyLabel3}</div>
                 </div>
               </div>
               <div className="why-guarantee-box">
                 <div className="guarantee-icon">🛡</div>
                 <div>
                   <strong>100% Bond Back Guaranteed</strong>
-                  <p>We stake our reputation on every Melbourne clean</p>
+                  <p>We stake our reputation on every Brisbane clean</p>
                 </div>
               </div>
             </div>
@@ -385,7 +392,7 @@ export default function Home() {
       <section className="section gallery-section" id="our-work">
         <div className="section-inner">
           <div className="section-label">Our Work</div>
-          <h2 className="section-heading">Real results from<br /><em>real Melbourne jobs.</em></h2>
+          <h2 className="section-heading">Real results from<br /><em>real Brisbane jobs.</em></h2>
           <p className="section-sub">No renders. No stock photos. Every image is a phone shot from an actual ARG clean.</p>
         </div>
 
@@ -395,7 +402,7 @@ export default function Home() {
             <div className="gallery-track">
               {[...ROW_1, ...ROW_1].map((p, i) => (
                 <div className="gallery-item" key={`r1-${i}`}>
-                  <img src={p.src} alt={`${p.category} — ${p.caption}`} loading="lazy" />
+                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} />
                   <div className="gallery-item-overlay"></div>
                   <div className="gallery-item-info">
                     <span>{p.category}</span>
@@ -411,7 +418,7 @@ export default function Home() {
             <div className="gallery-track gallery-track-reverse">
               {[...ROW_2, ...ROW_2].map((p, i) => (
                 <div className="gallery-item" key={`r2-${i}`}>
-                  <img src={p.src} alt={`${p.category} — ${p.caption}`} loading="lazy" />
+                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} />
                   <div className="gallery-item-overlay"></div>
                   <div className="gallery-item-info">
                     <span>{p.category}</span>
@@ -451,7 +458,7 @@ export default function Home() {
             <div className="process-step-num">02</div>
             <div className="process-step-body">
               <h3>Professional Execution</h3>
-              <p>Our uniformed Melbourne crew arrives fully equipped with commercial degreasers, HEPA vacuums, and specialist machinery.</p>
+              <p>Our uniformed Brisbane crew arrives fully equipped with commercial degreasers, HEPA vacuums, and specialist machinery.</p>
             </div>
             <div className="process-step-line"></div>
           </div>
@@ -472,11 +479,11 @@ export default function Home() {
             <div className="section-label">FAQ</div>
             <h2 className="section-heading">Got<br /><em>questions?</em></h2>
             <p className="faq-subtext">Can't find what you're looking for? Call us — we answer in seconds.</p>
-            <a href={`tel:${SITE.phoneTel}`} className="btn-primary faq-cta-btn">
+            <a href={`tel:${contact.phoneTel}`} className="btn-primary faq-cta-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.11 9a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3 .11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 7.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
               </svg>
-              Call {SITE.phone}
+              Call {contact.phone}
             </a>
             <p style={{ marginTop: "1rem" }}><Link href="/faq" style={{ color: "var(--cyan)" }}>See all FAQs →</Link></p>
           </div>
@@ -506,7 +513,7 @@ export default function Home() {
           <div className="booking-cta-card">
             <div className="booking-badge-wrapper">
               <span className="dot-live"></span>
-              <span>Available This Week in Melbourne</span>
+              <span>Available This Week in Brisbane</span>
             </div>
             
             <h2 className="section-heading light centered">
@@ -525,11 +532,11 @@ export default function Home() {
                   <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
               </Link>
-              <a href={`tel:${SITE.phoneTel}`} className="btn-cta-secondary">
+              <a href={`tel:${contact.phoneTel}`} className="btn-cta-secondary">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.11 9a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3 .11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 7.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
-                Call {SITE.phone}
+                Call {contact.phone}
               </a>
             </div>
 
@@ -540,17 +547,16 @@ export default function Home() {
               </div>
               <div className="trust-item-cta">
                 <span className="trust-item-check">✓</span>
-                <span>$10M Public Liability</span>
+                <span>Fixed-Price Quotes</span>
               </div>
               <div className="trust-item-cta">
                 <span className="trust-item-check">✓</span>
-                <span>Police-Checked Crew</span>
+                <span>REA Checklist Compliant</span>
               </div>
             </div>
 
             <div className="booking-cta-rating">
-              <span className="stars-glowing">★★★★★</span>
-              <span><strong>5.0/5.0</strong> Rating · Based on 1,200+ Bond Handovers in Melbourne</span>
+              <span>🛡️ <strong>100% Bond Back Guaranteed</strong> · Servicing Greater Brisbane</span>
             </div>
           </div>
         </div>

@@ -1,31 +1,36 @@
 import Link from "next/link";
+import Image from "next/image";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import StickyCTA from "../components/StickyCTA";
 import ClientInteractions from "../components/ClientInteractions";
 import LeadForm from "../components/LeadForm";
 import { SITE, breadcrumbsLd } from "../lib/seo";
-import { PHOTOS } from "../lib/photos";
+import { getGallery, getContact } from "../lib/content";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Book a Clean Melbourne — Free Quote in 60 Seconds | ARG Cleaners",
+  title: "Book a Clean Brisbane — Free Quote in 60 Seconds | ARG Cleaners",
   description:
-    "Book your Melbourne bond, builders, deep or commercial clean. Fixed-price quote, confirmed within 2 hours. 100% Bond Back Guarantee.",
+    "Book your Brisbane bond, builders, deep or commercial clean. Fixed-price quote, confirmed within 2 hours. 100% Bond Back Guarantee.",
   alternates: { canonical: "/book" },
   robots: { index: true, follow: true },
   openGraph: {
-    title: "Book a Clean Melbourne — Free Quote in 60 Seconds | ARG Cleaners",
-    description: "Book your Melbourne bond, builders, deep or commercial clean. Fixed-price quote, confirmed within 2 hours. 100% Bond Back Guarantee.",
+    title: "Book a Clean Brisbane — Free Quote in 60 Seconds | ARG Cleaners",
+    description: "Book your Brisbane bond, builders, deep or commercial clean. Fixed-price quote, confirmed within 2 hours. 100% Bond Back Guarantee.",
     url: "/book",
     type: "website",
   },
 };
 
-/* Split photos into two rows for the scrolling marquee */
-const ROW_1 = PHOTOS.slice(0, 12);
-const ROW_2 = PHOTOS.slice(12);
-
-export default function Book() {
+export default async function Book() {
+  // Same editable gallery as /gallery, split into two marquee rows.
+  const PHOTOS = await getGallery();
+  const contact = await getContact();
+  const half = Math.ceil(PHOTOS.length / 2);
+  const ROW_1 = PHOTOS.slice(0, half);
+  const ROW_2 = PHOTOS.slice(half);
   return (
     <>
       <script
@@ -56,7 +61,7 @@ export default function Book() {
             </nav>
             <div className="section-label">Book a Clean</div>
             <h1 className="section-heading">60 seconds to<br /><em>your free quote.</em></h1>
-            <p className="book-page-desc">No upfront payment. Confirmed within 2 hours. Servicing all of Greater Melbourne.</p>
+            <p className="book-page-desc">No upfront payment. Confirmed within 2 hours. Servicing all of Greater Brisbane.</p>
 
             <div className="book-trust-list">
               <div className="book-trust-item">
@@ -65,19 +70,19 @@ export default function Book() {
               </div>
               <div className="book-trust-item">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                <span>$10M Public Liability</span>
+                <span>Fixed-Price Quotes · No Hidden Costs</span>
               </div>
               <div className="book-trust-item">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                <span>Police-Checked, Uniformed Crew</span>
+                <span>Fully Equipped, Uniformed Crew</span>
               </div>
               <div className="book-trust-item">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                <span>WorkSafe Victoria Compliant</span>
+                <span>Same-Week Availability</span>
               </div>
               <div className="book-trust-item">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
-                <span>5.0★ Average Rating · 127 Reviews</span>
+                <span>REA Checklist Compliant</span>
               </div>
             </div>
 
@@ -90,7 +95,7 @@ export default function Book() {
               <div>
                 <strong>Prefer to call?</strong>
                 <p>
-                  <a href={`tel:${SITE.phoneTel}`}>{SITE.phone}</a>
+                  <a href={`tel:${contact.phoneTel}`}>{contact.phone}</a>
                   <br />Mon–Sun · 7 am – 8 pm AEST
                 </p>
               </div>
@@ -112,7 +117,7 @@ export default function Book() {
       <section className="section gallery-section" id="our-work">
         <div className="section-inner">
           <div className="section-label">Our Work</div>
-          <h2 className="section-heading">Real results from<br /><em>real Melbourne jobs.</em></h2>
+          <h2 className="section-heading">Real results from<br /><em>real Brisbane jobs.</em></h2>
           <p className="section-sub">No renders. No stock photos. Every image is a phone shot from an actual ARG clean.</p>
         </div>
 
@@ -122,7 +127,7 @@ export default function Book() {
             <div className="gallery-track">
               {[...ROW_1, ...ROW_1].map((p, i) => (
                 <div className="gallery-item" key={`r1-${i}`}>
-                  <img src={p.src} alt={`${p.category} — ${p.caption}`} loading="lazy" />
+                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} />
                   <div className="gallery-item-overlay"></div>
                   <div className="gallery-item-info">
                     <span>{p.category}</span>
@@ -138,7 +143,7 @@ export default function Book() {
             <div className="gallery-track gallery-track-reverse">
               {[...ROW_2, ...ROW_2].map((p, i) => (
                 <div className="gallery-item" key={`r2-${i}`}>
-                  <img src={p.src} alt={`${p.category} — ${p.caption}`} loading="lazy" />
+                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} />
                   <div className="gallery-item-overlay"></div>
                   <div className="gallery-item-info">
                     <span>{p.category}</span>

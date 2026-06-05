@@ -2,6 +2,44 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Per-field validators. Each returns an error string (or "" when valid).
+// Required: name, email, phone. Optional: suburb, date (validated only if filled).
+const VALIDATORS = {
+  name: (v) => {
+    const t = (v || "").trim();
+    if (!t) return "Please enter your full name.";
+    if (t.length < 2) return "Name is too short.";
+    if (!/^[\p{L}][\p{L} .'-]*$/u.test(t)) return "Use letters only (no numbers).";
+    return "";
+  },
+  email: (v) => {
+    const t = (v || "").trim();
+    if (!t) return "Please enter your email.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return "Enter a valid email address.";
+    return "";
+  },
+  phone: (v) => {
+    if (!(v || "").trim()) return "Please enter your mobile number.";
+    // Normalise: drop spaces/brackets/dashes, turn +61 into 0.
+    const digits = v.replace(/[\s()-]/g, "").replace(/^\+?61/, "0");
+    if (!/^0[2-478]\d{8}$/.test(digits)) return "Enter a valid Australian number (e.g. 04xx xxx xxx).";
+    return "";
+  },
+  suburb: (v) => {
+    if (v && v.trim().length < 2) return "Enter a valid suburb.";
+    return "";
+  },
+  date: (v) => {
+    if (!v) return "";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const d = new Date(v + "T00:00:00");
+    if (isNaN(d.getTime())) return "Enter a valid date.";
+    if (d < today) return "Please choose today or a future date.";
+    return "";
+  },
+};
+
 // Reusable lead-capture form. Posts to /api/lead which forwards to a
 // Google Sheets API directly or to a Google Apps Script webhook.
 export default function LeadForm({ defaultService = "End of Lease / Bond Clean", source = "general" }) {
@@ -9,6 +47,7 @@ export default function LeadForm({ defaultService = "End of Lease / Bond Clean",
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -21,15 +60,41 @@ export default function LeadForm({ defaultService = "End of Lease / Bond Clean",
     notes: "",
   });
 
+  const todayStr = new Date().toISOString().split("T")[0];
+
   function update(k, v) {
     setForm((s) => ({ ...s, [k]: v }));
+    // Clear a field's error as soon as it becomes valid again.
+    if (errors[k] && VALIDATORS[k]) {
+      const msg = VALIDATORS[k](v);
+      if (!msg) setErrors((e) => ({ ...e, [k]: "" }));
+    }
+  }
+
+  function handleBlur(k) {
+    if (!VALIDATORS[k]) return;
+    setErrors((e) => ({ ...e, [k]: VALIDATORS[k](form[k]) }));
+  }
+
+  function validateAll() {
+    const next = {};
+    for (const k of Object.keys(VALIDATORS)) {
+      const msg = VALIDATORS[k](form[k]);
+      if (msg) next[k] = msg;
+    }
+    return next;
   }
 
   async function onSubmit(e) {
     e.preventDefault();
     setError("");
-    if (!form.name || !form.phone || !form.email) {
-      setError("Please complete name, email and phone.");
+    const found = validateAll();
+    setErrors(found);
+    const firstBad = Object.keys(found)[0];
+    if (firstBad) {
+      const el = document.getElementById(`lf-${firstBad}`);
+      if (el) el.focus();
+      setError("Please fix the highlighted fields.");
       return;
     }
     setSubmitting(true);
@@ -111,7 +176,7 @@ export default function LeadForm({ defaultService = "End of Lease / Bond Clean",
             Quote Request Received!
           </h4>
           <p style={{ color: "var(--text-mid)", fontSize: "0.95rem", lineHeight: "1.5", margin: 0 }}>
-            Thanks <strong>{form.name}</strong>, your details have been received. Our Melbourne team will confirm your quote shortly.
+            Thanks <strong>{form.name}</strong>, your details have been received. Our Brisbane team will confirm your quote shortly.
           </p>
         </div>
 
@@ -200,22 +265,26 @@ export default function LeadForm({ defaultService = "End of Lease / Bond Clean",
       <div className="lf-row">
         <div className="lf-field">
           <label htmlFor="lf-name">Full name</label>
-          <input id="lf-name" type="text" required value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Sarah Henderson" />
+          <input id="lf-name" name="name" type="text" autoComplete="name" required value={form.name} onChange={(e) => update("name", e.target.value)} onBlur={() => handleBlur("name")} aria-invalid={errors.name ? "true" : undefined} aria-describedby={errors.name ? "lf-name-err" : undefined} placeholder="Sarah Henderson" />
+          {errors.name ? <span id="lf-name-err" className="lf-field-error">{errors.name}</span> : null}
         </div>
         <div className="lf-field">
           <label htmlFor="lf-phone">Mobile</label>
-          <input id="lf-phone" type="tel" required value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+61 4xx xxx xxx" />
+          <input id="lf-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required value={form.phone} onChange={(e) => update("phone", e.target.value)} onBlur={() => handleBlur("phone")} aria-invalid={errors.phone ? "true" : undefined} aria-describedby={errors.phone ? "lf-phone-err" : undefined} placeholder="04xx xxx xxx" />
+          {errors.phone ? <span id="lf-phone-err" className="lf-field-error">{errors.phone}</span> : null}
         </div>
       </div>
 
       <div className="lf-row">
         <div className="lf-field">
           <label htmlFor="lf-email">Email</label>
-          <input id="lf-email" type="email" required value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" />
+          <input id="lf-email" name="email" type="email" inputMode="email" autoComplete="email" required value={form.email} onChange={(e) => update("email", e.target.value)} onBlur={() => handleBlur("email")} aria-invalid={errors.email ? "true" : undefined} aria-describedby={errors.email ? "lf-email-err" : undefined} placeholder="you@example.com" />
+          {errors.email ? <span id="lf-email-err" className="lf-field-error">{errors.email}</span> : null}
         </div>
         <div className="lf-field">
           <label htmlFor="lf-suburb">Suburb</label>
-          <input id="lf-suburb" type="text" value={form.suburb} onChange={(e) => update("suburb", e.target.value)} placeholder="e.g. Carlton, VIC 3053" />
+          <input id="lf-suburb" name="suburb" type="text" autoComplete="address-level2" value={form.suburb} onChange={(e) => update("suburb", e.target.value)} onBlur={() => handleBlur("suburb")} aria-invalid={errors.suburb ? "true" : undefined} aria-describedby={errors.suburb ? "lf-suburb-err" : undefined} placeholder="e.g. Paddington, QLD 4064" />
+          {errors.suburb ? <span id="lf-suburb-err" className="lf-field-error">{errors.suburb}</span> : null}
         </div>
       </div>
 
@@ -233,7 +302,8 @@ export default function LeadForm({ defaultService = "End of Lease / Bond Clean",
         </div>
         <div className="lf-field">
           <label htmlFor="lf-date">Preferred date</label>
-          <input id="lf-date" type="date" value={form.date} onChange={(e) => update("date", e.target.value)} />
+          <input id="lf-date" name="date" type="date" min={todayStr} value={form.date} onChange={(e) => update("date", e.target.value)} onBlur={() => handleBlur("date")} aria-invalid={errors.date ? "true" : undefined} aria-describedby={errors.date ? "lf-date-err" : undefined} />
+          {errors.date ? <span id="lf-date-err" className="lf-field-error">{errors.date}</span> : null}
         </div>
       </div>
 

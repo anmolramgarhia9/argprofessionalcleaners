@@ -3,18 +3,21 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 import StickyCTA from "../components/StickyCTA";
 import ClientInteractions from "../components/ClientInteractions";
-import { SITE } from "../lib/seo";
+import { getContact } from "../lib/content";
 import ConversionPing from "./ConversionPing";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
-  title: "Thanks — We'll Be in Touch Within 2 Hours | ARG Cleaners Melbourne",
+  title: "Thanks — We'll Be in Touch Within 2 Hours | ARG Cleaners Brisbane",
   description:
     "Your quote request has been received. We'll confirm by phone, SMS or email within 2 business hours.",
   alternates: { canonical: "/thank-you" },
   robots: { index: false, follow: false },
 };
 
-export default function ThankYou() {
+export default async function ThankYou() {
+  const contact = await getContact();
   return (
     <>
       <Header />
@@ -30,12 +33,12 @@ export default function ThankYou() {
           <div className="section-label" style={{ justifyContent: "center", display: "flex" }}>Quote received</div>
           <h1 className="section-heading">Thanks — <em>we're on it.</em></h1>
           <p style={{ fontSize: "1.15rem", color: "var(--ink-mid)", maxWidth: 560, margin: "0 auto 2.5rem" }}>
-            We've received your request and a member of our Melbourne team will reach out within 2 business hours with a fixed-price quote and available dates.
+            We've received your request and a member of our Brisbane team will reach out within 2 business hours with a fixed-price quote and available dates.
           </p>
 
           <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap", marginBottom: "3rem" }}>
-            <a href={`tel:${SITE.phoneTel}`} className="btn-primary">Call us now: {SITE.phone}</a>
-            <Link href="/gallery" className="btn-ghost">See real Melbourne results</Link>
+            <a href={`tel:${contact.phoneTel}`} className="btn-primary">Call us now: {contact.phone}</a>
+            <Link href="/gallery" className="btn-ghost">See real Brisbane results</Link>
           </div>
 
           <div className="thank-you-meta">

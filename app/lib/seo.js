@@ -5,16 +5,15 @@ export const SITE = {
   name: "ARG Professional Cleaners",
   shortName: "ARG Cleaners",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://argcleaners.com.au",
-  phone: "+61 492 464 231",
-  phoneTel: "+61492464231",
+  phone: "+61 415 159 143",
+  phoneTel: "+61415159143",
   email: "argprofessionalcleaners@gmail.com",
   abn: "88 000 000 000",
-  // TODO: replace placeholder address with your real Melbourne HQ.
   address: {
-    street: "Suite 12, 350 Collins Street",
-    suburb: "Melbourne",
-    state: "VIC",
-    postcode: "3000",
+    street: "3 Breckenridge Road",
+    suburb: "Logan Reserve",
+    state: "QLD",
+    postcode: "4133",
     country: "AU",
   },
   hours: "Mon–Sun · 7:00am – 8:00pm",
@@ -22,16 +21,20 @@ export const SITE = {
     { days: ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"], opens: "07:00", closes: "20:00" },
   ],
   social: {
-    facebook: "https://www.facebook.com/1202359092952659?ref=PROFILE_EDIT_xav_ig_profile_page_web",
+    facebook: "https://www.facebook.com/1202359092952659",
   },
   // Areas listed for local SEO long-tail.
   serviceAreas: [
-    "Melbourne CBD","Docklands","Southbank","Carlton","Fitzroy","Richmond",
-    "South Yarra","St Kilda","Brunswick","Footscray","Williamstown",
-    "Hawthorn","Camberwell","Box Hill","Glen Waverley","Doncaster",
-    "Dandenong","Cranbourne","Frankston","Berwick","Pakenham",
-    "Werribee","Point Cook","Tarneit","Sunshine","Essendon",
-    "Reservoir","Preston","Heidelberg","Eltham","Greensborough",
+    "Brisbane CBD", "Fortitude Valley", "New Farm", "West End", "Kangaroo Point",
+    "Spring Hill", "Paddington", "Milton", "Auchenflower", "Toowong",
+    "Indooroopilly", "St Lucia", "Ashgrove", "Kelvin Grove", "Red Hill",
+    "Bardon", "Hamilton", "Ascot", "Clayfield", "Nundah",
+    "Chermside", "Kedron", "Stafford", "Coorparoo", "Camp Hill",
+    "Bulimba", "Hawthorne", "Carindale", "Mount Gravatt", "Sunnybank",
+    // Logan City — our local base, strong organic relevance.
+    "Logan Reserve", "Logan Central", "Springwood", "Shailer Park", "Loganholme",
+    "Marsden", "Waterford", "Park Ridge", "Browns Plains", "Crestmead",
+    "Beenleigh", "Daisy Hill", "Rochedale", "Underwood", "Slacks Creek",
   ],
 };
 
@@ -55,10 +58,10 @@ export const BUSINESS_JSONLD = {
   },
   geo: {
     "@type": "GeoCoordinates",
-    latitude: -37.8136,
-    longitude: 144.9631,
+    latitude: -27.7188,
+    longitude: 153.1009,
   },
-  areaServed: SITE.serviceAreas.map((s) => ({ "@type": "City", name: `${s}, Melbourne VIC` })),
+  areaServed: SITE.serviceAreas.map((s) => ({ "@type": "City", name: `${s}, Brisbane QLD` })),
   openingHoursSpecification: SITE.hoursSpec.map((s) => ({
     "@type": "OpeningHoursSpecification",
     dayOfWeek: s.days,
@@ -66,12 +69,42 @@ export const BUSINESS_JSONLD = {
     closes: s.closes,
   })),
   sameAs: [SITE.social.facebook],
-  aggregateRating: {
-    "@type": "AggregateRating",
-    ratingValue: "5.0",
-    reviewCount: "127",
-    bestRating: "5",
-  },
+  // NOTE: aggregateRating intentionally omitted. Google can issue a manual
+  // action for self-serving star ratings with no corresponding on-page
+  // Review markup. Re-add an AggregateRating ONLY alongside real, visible
+  // reviews (e.g. imported Google/Facebook reviews with Review schema).
+};
+
+// Brand entity graph: WebSite + Organization, linked to the
+// ProfessionalService node. Helps Google + AI engines (Perplexity,
+// Gemini, AI Overviews) recognise ARG as a single consistent entity.
+export const SITE_JSONLD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE.url}/#website`,
+      url: SITE.url,
+      name: SITE.name,
+      publisher: { "@id": `${SITE.url}/#organization` },
+      inLanguage: "en-AU",
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE.url}/#organization`,
+      name: SITE.name,
+      url: SITE.url,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE.url}/images/arg-logo.png`,
+        width: 512,
+        height: 512,
+      },
+      email: SITE.email,
+      telephone: SITE.phone,
+      sameAs: [SITE.social.facebook],
+    },
+  ],
 };
 
 export function breadcrumbsLd(items) {
@@ -105,7 +138,7 @@ export function serviceLd({ name, description, slug }) {
     "@type": "Service",
     serviceType: name,
     provider: { "@id": `${SITE.url}/#business` },
-    areaServed: { "@type": "City", name: "Melbourne, VIC, Australia" },
+    areaServed: { "@type": "City", name: "Brisbane, QLD, Australia" },
     name,
     description,
     url: `${SITE.url}${slug}`,

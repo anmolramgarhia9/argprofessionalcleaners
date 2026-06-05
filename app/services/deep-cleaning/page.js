@@ -3,15 +3,19 @@ import Footer from "../../components/Footer";
 import StickyCTA from "../../components/StickyCTA";
 import ClientInteractions from "../../components/ClientInteractions";
 import ServiceLanding from "../../components/ServiceLanding";
+import { getServices } from "../../lib/content";
+
+// ISR: pre-render to static HTML, refresh CMS content every 10 min (SEO + Core Web Vitals).
+export const revalidate = 600;
 
 export const metadata = {
-  title: "Deep & Spring Cleaning Melbourne — Top-to-Bottom Detail | ARG",
+  title: "Deep & Spring Cleaning Brisbane — Top-to-Bottom Detail | ARG",
   description:
-    "Melbourne deep cleans for tired homes — walls, fans, vents, ovens, grout, cabinetry restored. Photo-ready finish from $320. Free quote in 60 seconds.",
+    "Brisbane deep cleans for tired homes — walls, fans, vents, ovens, grout, cabinetry restored. Photo-ready finish from $320. Free quote in 60 seconds.",
   alternates: { canonical: "/services/deep-cleaning" },
   openGraph: {
-    title: "Deep & Spring Cleaning Melbourne — Top-to-Bottom Detail | ARG",
-    description: "Melbourne deep cleans for tired homes — walls, fans, vents, ovens, grout, cabinetry restored. Photo-ready finish from $320. Free quote in 60 seconds.",
+    title: "Deep & Spring Cleaning Brisbane — Top-to-Bottom Detail | ARG",
+    description: "Brisbane deep cleans for tired homes — walls, fans, vents, ovens, grout, cabinetry restored. Photo-ready finish from $320. Free quote in 60 seconds.",
     url: "/services/deep-cleaning",
     type: "website",
   },
@@ -49,17 +53,18 @@ const INCLUSIONS = [
   "Mop, polish or buff all hard floors",
 ];
 
-export default function Page() {
+export default async function Page() {
+  const svc = (await getServices()).find((s) => s.slug === "/services/deep-cleaning") || {};
   return (
     <>
       <Header />
       <ServiceLanding
         slug="/services/deep-cleaning"
         title="Deep / Spring Cleaning"
-        h1={<>Melbourne <em className="hero-italic">deep cleans</em> that restore your home.</>}
-        intro="A full top-to-bottom reset for tired homes across Melbourne. Walls, fans, vents, ovens, grout and cabinetry brought back to photo-ready. Perfect before guests, after illness, or just because."
-        heroImg="/images/20251124_184103.jpg.jpeg"
-        heroAlt="Pristine oven interior after Melbourne deep clean"
+        h1={<>Brisbane <em className="hero-italic">deep cleans</em> that restore your home.</>}
+        intro="A full top-to-bottom reset for tired homes across Brisbane. Walls, fans, vents, ovens, grout and cabinetry brought back to photo-ready. Perfect before guests, after illness, or just because."
+        heroImg={svc.heroImg || "/images/20251124_184103.jpg.jpeg"}
+        heroAlt={svc.heroImgAlt || "Pristine oven interior after Brisbane deep clean"}
         fromPrice="320"
         defaultService="Deep / Spring Clean"
         source="deep-clean-landing"

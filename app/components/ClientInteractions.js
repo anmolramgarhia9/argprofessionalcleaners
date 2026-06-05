@@ -35,6 +35,7 @@ export default function ClientInteractions() {
     /* ─ 3. Counter Animation ─ */
     function animateCounter(el) {
       const target = parseFloat(el.getAttribute("data-target"));
+      const prefix = el.getAttribute("data-prefix") || "";
       const suffix = el.getAttribute("data-suffix") || "";
       const isDecimal = el.getAttribute("data-decimal") === "true";
       const dur = 2200;
@@ -44,7 +45,7 @@ export default function ClientInteractions() {
         const progress = Math.min(elapsed / dur, 1);
         const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
         const val = ease * target;
-        el.textContent = (isDecimal ? val.toFixed(1) : Math.floor(val)) + suffix;
+        el.textContent = prefix + (isDecimal ? val.toFixed(1) : Math.floor(val)) + suffix;
         if (progress < 1) requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
@@ -72,13 +73,15 @@ export default function ClientInteractions() {
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              const target = 1200;
+              const target = parseFloat(heroStatNum.getAttribute("data-target")) || 100;
+              const prefix = heroStatNum.getAttribute("data-prefix") || "";
+              const suffix = heroStatNum.getAttribute("data-suffix") || "%";
               const dur = 2000;
               const startTime = performance.now();
               function tick(now) {
                 const progress = Math.min((now - startTime) / dur, 1);
                 const ease = 1 - Math.pow(2, -10 * progress);
-                heroStatNum.textContent = Math.floor(ease * target) + "+";
+                heroStatNum.textContent = prefix + Math.floor(ease * target) + suffix;
                 if (progress < 1) requestAnimationFrame(tick);
               }
               requestAnimationFrame(tick);

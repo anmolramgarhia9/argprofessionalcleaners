@@ -4,32 +4,27 @@ import Footer from "../components/Footer";
 import StickyCTA from "../components/StickyCTA";
 import ClientInteractions from "../components/ClientInteractions";
 import { SITE, breadcrumbsLd, faqLd } from "../lib/seo";
+import { getFaqs, getContact } from "../lib/content";
+
+// ISR: pre-render to static HTML, refresh CMS content every 10 min (SEO + Core Web Vitals).
+export const revalidate = 600;
 
 export const metadata = {
-  title: "Cleaning FAQ Melbourne — Bond, Pricing, Coverage | ARG Cleaners",
+  title: "Cleaning FAQ Brisbane — Bond, Pricing, Coverage | ARG Cleaners",
   description:
-    "Answers to common questions about bond cleaning, pricing, availability, insurance, and our 100% Bond Back Guarantee across Melbourne.",
+    "Answers to common questions about bond cleaning, pricing, availability, insurance, and our 100% Bond Back Guarantee across Brisbane.",
   alternates: { canonical: "/faq" },
   openGraph: {
-    title: "Cleaning FAQ Melbourne — Bond, Pricing, Coverage | ARG Cleaners",
-    description: "Answers to common questions about bond cleaning, pricing, availability, insurance, and our 100% Bond Back Guarantee across Melbourne.",
+    title: "Cleaning FAQ Brisbane — Bond, Pricing, Coverage | ARG Cleaners",
+    description: "Answers to common questions about bond cleaning, pricing, availability, insurance, and our 100% Bond Back Guarantee across Brisbane.",
     url: "/faq",
     type: "website",
   },
 };
 
-const FAQS = [
-  { q: "What does the Bond Back Guarantee cover?", a: "All cleaning tasks on a typical Victorian REA exit checklist — wall marks, carpets, baseboards, window tracks, ovens, range hoods, bathrooms and exhaust fans. If your agent flags anything within 72 hours, we re-attend free." },
-  { q: "How soon can you attend my Melbourne property?", a: "We usually need 3–5 days advance notice, especially end-of-month. For urgent handovers, submit the booking form and we'll attempt same-week fit-in." },
-  { q: "Do you supply equipment and chemicals?", a: "Yes. The crew arrives with commercial degreasers, dual-motor HEPA vacuums, sanitisers and scrubbing tools. You provide nothing." },
-  { q: "Are there hidden costs?", a: "Never. Quotes are fully fixed based on bedrooms / bathrooms / condition. The only adjustment is if condition is exceptional — we'll align with you before starting." },
-  { q: "Which Melbourne suburbs do you service?", a: "All of Greater Melbourne — CBD, Inner North, Inner East, Inner West, Bayside, South East, North East, and Mornington Peninsula." },
-  { q: "Are you insured?", a: "Yes. $10M Public Liability and WorkSafe Victoria compliant. Certificates available on request." },
-  { q: "Can I book online?", a: "Yes — our 60-second form gives a fixed-price quote. We confirm bookings within 2 hours during business hours." },
-  { q: "Do you do commercial recurring cleans?", a: "Yes — weekly, fortnightly or monthly. Single keyholder, consistent crew, transparent monthly invoicing." },
-];
-
-export default function FAQ() {
+export default async function FAQ() {
+  const FAQS = (await getFaqs()).map((f) => ({ q: f.question, a: f.answer }));
+  const contact = await getContact();
   return (
     <>
       <script
@@ -65,12 +60,12 @@ export default function FAQ() {
                 <span className="faq-stat-label">Free re-clean window</span>
               </div>
               <div className="faq-stat">
-                <span className="faq-stat-num">5★</span>
-                <span className="faq-stat-label">Average client rating</span>
+                <span className="faq-stat-num">REA</span>
+                <span className="faq-stat-label">Exit checklist standard</span>
               </div>
             </div>
 
-            <a href={`tel:${SITE.phoneTel}`} className="btn-primary faq-cta-btn">
+            <a href={`tel:${contact.phoneTel}`} className="btn-primary faq-cta-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.11 9a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3 .11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 7.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
               </svg>

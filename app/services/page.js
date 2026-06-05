@@ -1,55 +1,30 @@
 import Link from "next/link";
+import Image from "next/image";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import StickyCTA from "../components/StickyCTA";
 import ClientInteractions from "../components/ClientInteractions";
 import { breadcrumbsLd } from "../lib/seo";
+import { getServices } from "../lib/content";
+
+// ISR: pre-render to static HTML, refresh CMS content every 10 min (SEO + Core Web Vitals).
+export const revalidate = 600;
 
 export const metadata = {
-  title: "Cleaning Services Melbourne — Bond, Builders, Commercial, Deep",
+  title: "Cleaning Services Brisbane — Bond, Builders, Commercial, Deep",
   description:
-    "Full-service cleaning across Melbourne. End of lease, builders, commercial, deep cleans. 100% Bond Back Guarantee. Get a fixed-price quote in 60 seconds.",
+    "Full-service cleaning across Brisbane. End of lease, builders, commercial, deep cleans. 100% Bond Back Guarantee. Get a fixed-price quote in 60 seconds.",
   alternates: { canonical: "/services" },
   openGraph: {
-    title: "Cleaning Services Melbourne — Bond, Builders, Commercial, Deep",
-    description: "Full-service cleaning across Melbourne. End of lease, builders, commercial, deep cleans. 100% Bond Back Guarantee. Get a fixed-price quote in 60 seconds.",
+    title: "Cleaning Services Brisbane — Bond, Builders, Commercial, Deep",
+    description: "Full-service cleaning across Brisbane. End of lease, builders, commercial, deep cleans. 100% Bond Back Guarantee. Get a fixed-price quote in 60 seconds.",
     url: "/services",
     type: "website",
   },
 };
 
-const SERVICES = [
-  {
-    slug: "/services/end-of-lease-bond-cleaning",
-    title: "End of Lease / Bond Cleaning",
-    short: "REA-compliant bond cleans with our 100% Bond Back Guarantee.",
-    img: "/images/20251126_140226.jpg.jpeg",
-    price: "From $260",
-  },
-  {
-    slug: "/services/builders-cleaning",
-    title: "Builders & Post-Construction",
-    short: "Plaster, dust, paint and debris removed. Handover-ready.",
-    img: "/images/IMG-20251127-WA0034.jpeg",
-    price: "Custom quote",
-  },
-  {
-    slug: "/services/commercial-cleaning",
-    title: "Commercial & Office Cleaning",
-    short: "Recurring or one-off cleans for Melbourne offices, retail & gyms.",
-    img: "/images/20251127_162125.jpg.jpeg",
-    price: "From $55/hr",
-  },
-  {
-    slug: "/services/deep-cleaning",
-    title: "Deep / Spring Cleaning",
-    short: "Top-to-bottom surgical deep cleans for tired homes.",
-    img: "/images/20251124_184103.jpg.jpeg",
-    price: "From $320",
-  },
-];
-
-export default function ServicesIndex() {
+export default async function ServicesIndex() {
+  const SERVICES = await getServices();
   return (
     <>
       <script
@@ -75,8 +50,8 @@ export default function ServicesIndex() {
               <span aria-hidden="true">/</span>
               <span>Services</span>
             </nav>
-            <h1 className="hero-title">Cleaning services<br /><em>for every Melbourne property.</em></h1>
-            <p className="hero-body">From bond cleans to commercial scrubs, builders handovers to seasonal deep cleans — one trusted team across Greater Melbourne, backed by our 100% Bond Back Guarantee.</p>
+            <h1 className="hero-title">Cleaning services<br /><em>for every Brisbane property.</em></h1>
+            <p className="hero-body">From bond cleans to commercial scrubs, builders handovers to seasonal deep cleans — one local team across Brisbane and Logan, backed by our 100% Bond Back Guarantee.</p>
           </div>
         </div>
       </section>
@@ -87,7 +62,7 @@ export default function ServicesIndex() {
             <Link key={s.slug} href={s.slug} className="svc-card-link">
               <article className="svc-card-tile">
                 <div className="svc-card-img">
-                  <img src={s.img} alt={s.title} loading="lazy" />
+                  <Image src={s.img} alt={s.title} fill sizes="(max-width: 700px) 90vw, 380px" style={{ objectFit: "cover" }} />
                 </div>
                 <div className="svc-card-body">
                   <div className="svc-card-price">{s.price}</div>

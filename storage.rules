@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Gallery images are uploaded server-side via the Admin SDK (which bypasses
+// these rules) and served publicly via Firebase download-token URLs.
+// No client uploads or direct client reads are needed, so deny all client
+// access here. Public serving works through the tokenised download URL.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

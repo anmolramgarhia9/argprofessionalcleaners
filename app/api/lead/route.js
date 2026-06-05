@@ -28,36 +28,70 @@
 //   GOOGLE_SHEET_TAB (defaults to "Leads")
 //   NOTIFICATION_EMAIL (defaults to "argprofessionalcleaners@gmail.com")
 
-import { initializeApp, getApps, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { auth as googleAuth, sheets as createSheetsClient } from "@googleapis/sheets";
+import { getFirebaseApp } from "../../lib/firebaseAdmin";
 
 export const runtime = "nodejs";
-
-// ── Firebase Admin singleton ────────────────────────────────────────
-function getFirebaseApp() {
-  if (getApps().length > 0) return getApps()[0];
-
-  const projectId = process.env.FIREBASE_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const rawKey = process.env.FIREBASE_PRIVATE_KEY;
-
-  if (!projectId || !clientEmail || !rawKey) {
-    throw new Error(
-      "Missing Firebase credentials. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY in .env.local"
-    );
-  }
-
-  const privateKey = rawKey.replace(/\\n/g, "\n");
-
-  return initializeApp({
-    credential: cert({ projectId, clientEmail, privateKey }),
-  });
-}
 
 // ── Validation ──────────────────────────────────────────────────────
 function isValidEmail(s) {
   return typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+function isValidAuPhone(s) {
+  if (typeof s !== "string") return false;
+  const digits = s.replace(/[\s()-]/g, "").replace(/^\+?61/, "0");
+  return /^0[2-478]\d{8}$/.test(digits);
+}
+
+// HTML-escape user input before embedding it in the notification email,
+// preventing HTML/markup injection in the inbox view.
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Per-field length caps. Also acts as the field whitelist — only these keys are
+// persisted/emailed, so arbitrary attacker-supplied fields can't be injected.
+const FIELD_CAPS = {
+  name: 100, email: 150, phone: 30, service: 120, suburb: 120,
+  date: 30, bedrooms: 10, bathrooms: 10, notes: 4000, source: 80,
+};
+
+function cap(v, n) {
+  return String(v ?? "").trim().slice(0, n);
+}
+
+// Best-effort per-IP rate limit via a Firestore counter. Fails OPEN so a
+// transient Firestore issue never blocks a genuine lead.
+async function withinRateLimit(db, ip) {
+  if (!ip) return true;
+  const key = ip.replace(/[^a-zA-Z0-9.:]/g, "_").slice(0, 60);
+  if (!key) return true;
+  const ref = db.collection("rate_limits").doc(`lead_${key}`);
+  const WINDOW_MS = 10 * 60 * 1000;
+  const MAX = 8;
+  try {
+    return await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const now = Date.now();
+      const data = snap.exists ? snap.data() : null;
+      if (!data || now - (data.windowStart || 0) > WINDOW_MS) {
+        tx.set(ref, { windowStart: now, count: 1 });
+        return true;
+      }
+      if ((data.count || 0) >= MAX) return false;
+      tx.update(ref, { count: (data.count || 0) + 1 });
+      return true;
+    });
+  } catch {
+    return true;
+  }
 }
 
 // ── Build the styled HTML email body ────────────────────────────────
@@ -100,56 +134,56 @@ function buildEmailHtml(payload) {
           <table class="detail-table">
             <tr>
               <th>Client Name</th>
-              <td><strong>${payload.name}</strong></td>
+              <td><strong>${esc(payload.name)}</strong></td>
             </tr>
             <tr>
               <th>Phone Number</th>
-              <td><a href="tel:${payload.phone}" style="color: #1e9fd6; text-decoration: none;">${payload.phone}</a></td>
+              <td><a href="tel:${encodeURIComponent(payload.phone)}" style="color: #1e9fd6; text-decoration: none;">${esc(payload.phone)}</a></td>
             </tr>
             <tr>
               <th>Email Address</th>
-              <td><a href="mailto:${payload.email}" style="color: #1e9fd6; text-decoration: none;">${payload.email}</a></td>
+              <td><a href="mailto:${encodeURIComponent(payload.email)}" style="color: #1e9fd6; text-decoration: none;">${esc(payload.email)}</a></td>
             </tr>
             <tr>
               <th>Service Required</th>
-              <td><span style="background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">${payload.service}</span></td>
+              <td><span style="background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">${esc(payload.service)}</span></td>
             </tr>
             ${payload.suburb ? `
             <tr>
               <th>Suburb</th>
-              <td>${payload.suburb}</td>
+              <td>${esc(payload.suburb)}</td>
             </tr>` : ''}
             ${payload.date ? `
             <tr>
               <th>Preferred Date</th>
-              <td>${payload.date}</td>
+              <td>${esc(payload.date)}</td>
             </tr>` : ''}
             ${(payload.bedrooms || payload.bathrooms) ? `
             <tr>
               <th>Property Size</th>
-              <td>${payload.bedrooms} Bed, ${payload.bathrooms} Bath</td>
+              <td>${esc(payload.bedrooms)} Bed, ${esc(payload.bathrooms)} Bath</td>
             </tr>` : ''}
             <tr>
               <th>Traffic Source</th>
-              <td><code>${payload.source || 'general'}</code></td>
+              <td><code>${esc(payload.source || 'general')}</code></td>
             </tr>
           </table>
 
           ${payload.notes ? `
           <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 5px;">Client Notes:</div>
           <div class="notes-box">
-            ${payload.notes.replace(/\n/g, '<br>')}
+            ${esc(payload.notes).replace(/\n/g, '<br>')}
           </div>
           ` : ''}
 
           <div class="btn-group">
-            <a href="tel:${payload.phone}" class="btn btn-call">📞 Call Client</a>
-            <a href="mailto:${payload.email}" class="btn btn-email">✉️ Email Client</a>
+            <a href="tel:${encodeURIComponent(payload.phone)}" class="btn btn-call">📞 Call Client</a>
+            <a href="mailto:${encodeURIComponent(payload.email)}" class="btn btn-email">✉️ Email Client</a>
           </div>
         </div>
         <div class="footer">
-          <p>This lead was captured on <strong>${new Date(payload.ts).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' })} AEST</strong></p>
-          <p>IP: ${payload.ip} | User-Agent: ${payload.userAgent}</p>
+          <p>This lead was captured on <strong>${esc(new Date(payload.ts).toLocaleString('en-AU', { timeZone: 'Australia/Brisbane' }))} AEST</strong></p>
+          <p>IP: ${esc(payload.ip)} | User-Agent: ${esc(payload.userAgent)}</p>
         </div>
       </div>
     </body>
@@ -178,10 +212,14 @@ async function storeInFirestore(db, payload) {
 async function triggerEmailViaFirestore(db, payload) {
   const notifyEmail = process.env.NOTIFICATION_EMAIL || "argprofessionalcleaners@gmail.com";
 
+  // Strip CR/LF from subject to prevent header injection.
+  const subjectSvc = String(payload.service || "").replace(/[\r\n]+/g, " ").slice(0, 120);
+  const subjectName = String(payload.name || "").replace(/[\r\n]+/g, " ").slice(0, 100);
+
   await db.collection("mail").add({
     to: [notifyEmail],
     message: {
-      subject: `🚨 New Lead: ${payload.service} — ${payload.name}`,
+      subject: `🚨 New Lead: ${subjectSvc} — ${subjectName}`,
       html: buildEmailHtml(payload),
     },
     createdAt: FieldValue.serverTimestamp(),
@@ -257,29 +295,46 @@ export async function POST(req) {
     return Response.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
   }
 
-  const name = (body.name || "").toString().trim();
-  const email = (body.email || "").toString().trim();
-  const phone = (body.phone || "").toString().trim();
-  if (!name || !isValidEmail(email) || !phone) {
+  // Whitelist + length-cap every field (drops any unknown attacker fields).
+  const clean = {};
+  for (const [k, n] of Object.entries(FIELD_CAPS)) clean[k] = cap(body[k], n);
+
+  if (clean.name.length < 2 || !isValidEmail(clean.email) || !isValidAuPhone(clean.phone)) {
     return Response.json(
-      { ok: false, error: "Missing name, valid email, or phone." },
+      { ok: false, error: "Missing name, valid email, or valid Australian phone." },
       { status: 400 }
     );
   }
 
+  // Use only the first IP from x-forwarded-for (the rest are spoofable).
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+
+  let db;
+  try {
+    db = getFirestore(getFirebaseApp());
+  } catch (firebaseErr) {
+    console.error("[lead] ❌ Firebase init failed:", firebaseErr.message);
+    return Response.json({ ok: false, error: "Lead storage failed. Please try again." }, { status: 500 });
+  }
+
+  // Best-effort rate limit (fails open).
+  if (!(await withinRateLimit(db, ip))) {
+    return Response.json(
+      { ok: false, error: "Too many requests. Please try again in a few minutes or call us." },
+      { status: 429 }
+    );
+  }
+
   const payload = {
-    ...body,
+    ...clean,
     secret: process.env.LEAD_WEBHOOK_SECRET,
-    ip: req.headers.get("x-forwarded-for") || "",
-    userAgent: req.headers.get("user-agent") || "",
-    ts: body.ts || new Date().toISOString(),
+    ip,
+    userAgent: (req.headers.get("user-agent") || "").slice(0, 400),
+    ts: new Date().toISOString(),
   };
 
   // ── 1. Primary: Firebase Firestore ─────────────────────────────
   try {
-    const app = getFirebaseApp();
-    const db = getFirestore(app);
-
     // Store lead securely in Firestore
     const docId = await storeInFirestore(db, payload);
 

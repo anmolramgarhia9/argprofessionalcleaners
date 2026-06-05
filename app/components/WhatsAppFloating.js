@@ -1,10 +1,18 @@
 "use client";
+
+import { usePathname } from "next/navigation";
 import { SITE } from "../lib/seo";
+import { useSiteSettings } from "../lib/useSiteSettings";
 
 export default function WhatsAppFloating() {
-  // Extract digits for WhatsApp format (e.g., +61 492 464 231 -> 61492464231)
-  const waNumber = SITE.phoneTel.replace(/[^0-9]/g, "");
-  const text = encodeURIComponent("Hi! I'd like to get a quote for a property clean in Melbourne.");
+  const pathname = usePathname();
+  const settings = useSiteSettings();
+  if (pathname?.startsWith("/admin")) return null;
+
+  // Extract digits for WhatsApp format (e.g., +61 415 159 143 -> 61415159143)
+  const phoneTel = settings?.contact?.phoneTel || SITE.phoneTel;
+  const waNumber = phoneTel.replace(/[^0-9]/g, "");
+  const text = encodeURIComponent("Hi! I'd like to get a quote for a property clean in Brisbane.");
   const whatsappUrl = `https://wa.me/${waNumber}?text=${text}`;
 
   return (
