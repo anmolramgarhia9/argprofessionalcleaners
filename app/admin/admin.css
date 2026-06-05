@@ -614,6 +614,43 @@
   min-height: 90px;
 }
 
+/* Password field with show/hide toggle */
+.a-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.a-input-wrap .a-input {
+  padding-right: 2.6rem;
+}
+
+.a-pw-toggle {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--a-text-mid);
+  border-radius: 5px;
+  transition: color 0.15s;
+}
+
+.a-pw-toggle:hover {
+  color: var(--a-ink);
+}
+
+.a-pw-toggle:focus-visible {
+  outline: 2px solid var(--a-cyan);
+  outline-offset: 1px;
+}
+
 .a-row {
   display: flex;
   gap: 0.75rem;
