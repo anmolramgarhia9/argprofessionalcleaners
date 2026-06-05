@@ -2,6 +2,43 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Helper to format phone numbers dynamically (Australian mobile & landline)
+function formatPhone(value) {
+  const clean = value.replace(/[^\d+]/g, "");
+  
+  if (clean.startsWith("+61")) {
+    const rest = clean.substring(3);
+    if (rest.length <= 3) {
+      return `+61 ${rest}`;
+    } else if (rest.length <= 6) {
+      return `+61 ${rest.substring(0, 3)} ${rest.substring(3)}`;
+    } else {
+      return `+61 ${rest.substring(0, 3)} ${rest.substring(3, 6)} ${rest.substring(6, 10)}`;
+    }
+  }
+  
+  const digits = clean.replace(/\D/g, "");
+  if (digits.startsWith("0")) {
+    if (digits.length <= 4) {
+      return digits;
+    } else if (digits.length <= 7) {
+      return `${digits.substring(0, 4)} ${digits.substring(4)}`;
+    } else {
+      return `${digits.substring(0, 4)} ${digits.substring(4, 7)} ${digits.substring(7, 11)}`;
+    }
+  } else if (digits.startsWith("4") || digits.startsWith("5")) {
+    if (digits.length <= 3) {
+      return digits;
+    } else if (digits.length <= 6) {
+      return `${digits.substring(0, 3)} ${digits.substring(3)}`;
+    } else {
+      return `${digits.substring(0, 3)} ${digits.substring(3, 6)} ${digits.substring(6, 10)}`;
+    }
+  }
+  
+  return value;
+}
+
 // Per-field validators. Each returns an error string (or "" when valid).
 // Required: name, email, phone. Optional: suburb, date (validated only if filled).
 const VALIDATORS = {
@@ -19,10 +56,25 @@ const VALIDATORS = {
     return "";
   },
   phone: (v) => {
-    if (!(v || "").trim()) return "Please enter your mobile number.";
-    // Normalise: drop spaces/brackets/dashes, turn +61 into 0.
-    const digits = v.replace(/[\s()-]/g, "").replace(/^\+?61/, "0");
-    if (!/^0[2-478]\d{8}$/.test(digits)) return "Enter a valid Australian number (e.g. 04xx xxx xxx).";
+    const raw = (v || "").trim();
+    if (!raw) return "Please enter your mobile number.";
+    
+    // Normalise: drop spaces/brackets/dashes, replace +61 or 61 with 0
+    let digits = raw.replace(/[\s()-]/g, "");
+    if (digits.startsWith("+61")) {
+      digits = "0" + digits.substring(3);
+    } else if (digits.startsWith("61")) {
+      digits = "0" + digits.substring(2);
+    }
+    
+    // Auto-prepend zero for 9-digit numbers starting with 4 or 5
+    if (digits.length === 9 && (digits.startsWith("4") || digits.startsWith("5"))) {
+      digits = "0" + digits;
+    }
+
+    if (!/^0[2-578]\d{8}$/.test(digits)) {
+      return "Enter a valid Australian number (e.g. 04xx xxx xxx).";
+    }
     return "";
   },
   suburb: (v) => {
@@ -63,10 +115,14 @@ export default function LeadForm({ defaultService = "End of Lease / Bond Clean",
   const todayStr = new Date().toISOString().split("T")[0];
 
   function update(k, v) {
-    setForm((s) => ({ ...s, [k]: v }));
+    let finalVal = v;
+    if (k === "phone") {
+      finalVal = formatPhone(v);
+    }
+    setForm((s) => ({ ...s, [k]: finalVal }));
     // Clear a field's error as soon as it becomes valid again.
     if (errors[k] && VALIDATORS[k]) {
-      const msg = VALIDATORS[k](v);
+      const msg = VALIDATORS[k](finalVal);
       if (!msg) setErrors((e) => ({ ...e, [k]: "" }));
     }
   }

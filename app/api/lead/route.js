@@ -41,8 +41,21 @@ function isValidEmail(s) {
 
 function isValidAuPhone(s) {
   if (typeof s !== "string") return false;
-  const digits = s.replace(/[\s()-]/g, "").replace(/^\+?61/, "0");
-  return /^0[2-478]\d{8}$/.test(digits);
+  
+  // Normalise: drop spaces/brackets/dashes, replace +61 or 61 with 0
+  let digits = s.replace(/[\s()-]/g, "");
+  if (digits.startsWith("+61")) {
+    digits = "0" + digits.substring(3);
+  } else if (digits.startsWith("61")) {
+    digits = "0" + digits.substring(2);
+  }
+  
+  // Auto-prepend zero for 9-digit numbers starting with 4 or 5
+  if (digits.length === 9 && (digits.startsWith("4") || digits.startsWith("5"))) {
+    digits = "0" + digits;
+  }
+  
+  return /^0[2-578]\d{8}$/.test(digits);
 }
 
 // HTML-escape user input before embedding it in the notification email,
