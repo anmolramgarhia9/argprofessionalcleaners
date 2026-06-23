@@ -165,8 +165,20 @@ export default function LeadForm({ defaultService = "End of Lease / Bond Clean",
       }
       if (typeof window !== "undefined" && window.gtag) {
         window.gtag("event", "generate_lead", { event_category: "Lead", event_label: source });
+        // Fire conversion with event_callback so beacon sends before page changes.
+        // Fallback timeout navigates if callback never fires (e.g. ad blocker).
+        let navigated = false;
+        const go = () => { if (!navigated) { navigated = true; window.location.href = "/thank-you"; } };
+        window.gtag("event", "conversion", {
+          send_to: "AW-18223090122/3cvsCJvG_sMcEMqTufFD",
+          value: 1.0,
+          currency: "AUD",
+          event_callback: go,
+        });
+        setTimeout(go, 1500);
+      } else {
+        window.location.href = "/thank-you";
       }
-      router.push("/thank-you");
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");
       setSubmitting(false);

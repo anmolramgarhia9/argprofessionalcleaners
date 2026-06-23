@@ -7,9 +7,8 @@ import { useEffect } from "react";
 export default function ConversionPing() {
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.gtag !== "function") return;
-    const sendTo = process.env.NEXT_PUBLIC_GADS_CONVERSION_ID || "AW-18223090122";
     window.gtag("event", "conversion", {
-      send_to: sendTo,
+      send_to: "AW-18223090122/3cvsCJvG_sMcEMqTufFD",
       value: 1.0,
       currency: "AUD",
       transaction_id: "",
