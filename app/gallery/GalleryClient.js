@@ -3,6 +3,8 @@ import { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
+const BLUR_PLACEHOLDER = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNlNWU3ZWIiLz48L3N2Zz4=";
+
 const TABS = ["All", "Bathrooms", "Kitchens", "Flooring", "Cabinets", "Other"];
 
 export default function GalleryClient({ photos }) {
@@ -87,6 +89,8 @@ export default function GalleryClient({ photos }) {
               style={{ objectFit: "cover" }}
               className="gallery-img"
               priority={i < 4}
+              placeholder="blur"
+              blurDataURL={BLUR_PLACEHOLDER}
             />
             <figcaption>
               <span>{p.category}</span>

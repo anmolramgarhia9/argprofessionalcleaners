@@ -17,7 +17,12 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+// Guard against missing env vars at build time (NEXT_PUBLIC_* are inlined by
+// Vercel at their build; locally they may be absent, which would crash the
+// prerender pass even though this code only runs in the browser at runtime).
+const app = firebaseConfig.apiKey
+  ? (getApps().length ? getApp() : initializeApp(firebaseConfig))
+  : null;
 
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
+export const auth = app ? getAuth(app) : null;
+export const googleProvider = app ? new GoogleAuthProvider() : null;

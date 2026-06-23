@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
+
+const BLUR_PLACEHOLDER = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNlNWU3ZWIiLz48L3N2Zz4=";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import StickyCTA from "./components/StickyCTA";
@@ -402,7 +404,7 @@ export default async function Home() {
             <div className="gallery-track">
               {[...ROW_1, ...ROW_1].map((p, i) => (
                 <div className="gallery-item" key={`r1-${i}`}>
-                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} />
+                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} />
                   <div className="gallery-item-overlay"></div>
                   <div className="gallery-item-info">
                     <span>{p.category}</span>
@@ -418,7 +420,7 @@ export default async function Home() {
             <div className="gallery-track gallery-track-reverse">
               {[...ROW_2, ...ROW_2].map((p, i) => (
                 <div className="gallery-item" key={`r2-${i}`}>
-                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} />
+                  <Image src={p.src} alt={`${p.category} — ${p.caption}`} fill sizes="300px" style={{ objectFit: "cover" }} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} />
                   <div className="gallery-item-overlay"></div>
                   <div className="gallery-item-info">
                     <span>{p.category}</span>

@@ -3,6 +3,7 @@
 // private to clients) and returns a public download URL to store on the
 // gallery doc's `src` field.
 import { randomUUID } from "crypto";
+import sharp from "sharp";
 import { verifyAdmin } from "../../../../lib/adminAuth";
 import { getBucket } from "../../../../lib/firebaseAdmin";
 
@@ -43,19 +44,28 @@ export async function POST(req) {
       : "gallery";
 
   try {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const ext = (file.name?.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const raw = Buffer.from(await file.arrayBuffer());
+
+    // Compress to WebP (max 1920px wide, quality 82) — keeps file size small
+    // so Firebase Storage serves fast and Next.js optimizer has less to fetch.
+    const compressed = await sharp(raw)
+      .resize({ width: 1920, withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+
     const safe = (file.name || "image").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 40);
-    const objectPath = `${folder}/${Date.now()}-${safe}.${ext}`;
+    const objectPath = `${folder}/${Date.now()}-${safe}.webp`;
 
     // A Firebase download token yields a public, stable URL that works even
     // with uniform bucket-level access (no ACLs / public-bucket needed).
     const token = randomUUID();
     const bucket = getBucket();
     const blob = bucket.file(objectPath);
-    await blob.save(buffer, {
+    await blob.save(compressed, {
       metadata: {
-        contentType: file.type,
+        contentType: "image/webp",
+        // Public long-lived cache so CDN edges serve instantly after first hit.
+        cacheControl: "public, max-age=31536000",
         metadata: { firebaseStorageDownloadTokens: token },
       },
       resumable: false,
