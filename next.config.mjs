@@ -7,6 +7,10 @@ const nextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "firebasestorage.googleapis.com" },
     ],
+    // Firebase Storage sends restrictive Cache-Control headers. Without this,
+    // Next.js re-fetches from Firebase on every cache expiry instead of serving
+    // the already-optimized copy. 24h keeps images fast after the first load.
+    minimumCacheTTL: 86400,
   },
 };
 

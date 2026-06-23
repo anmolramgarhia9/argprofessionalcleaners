@@ -86,6 +86,7 @@ export default function GalleryClient({ photos }) {
               sizes="(max-width: 540px) 50vw, (max-width: 900px) 50vw, 33vw"
               style={{ objectFit: "cover" }}
               className="gallery-img"
+              priority={i < 4}
             />
             <figcaption>
               <span>{p.category}</span>
