@@ -2,6 +2,7 @@ import { DM_Sans, DM_Serif_Display } from "next/font/google";
 import "./globals.css";
 import { SITE, BUSINESS_JSONLD, SITE_JSONLD } from "./lib/seo";
 import WhatsAppFloating from "./components/WhatsAppFloating";
+import GtagPageView from "./components/GtagPageView";
 import { SiteSettingsProvider } from "./lib/useSiteSettings";
 import { getHomeContent, getContact } from "./lib/content";
 
@@ -105,6 +106,7 @@ export default async function RootLayout({ children }) {
         <SiteSettingsProvider value={siteSettings}>
           {children}
           <WhatsAppFloating />
+          <GtagPageView />
         </SiteSettingsProvider>
       </body>
     </html>
